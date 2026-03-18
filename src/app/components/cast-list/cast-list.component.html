@@ -1,0 +1,226 @@
+<div class="cast-wrapper">
+
+  <!-- Sub-tabs -->
+  <div class="sub-tabs">
+    <button class="sub-tab" [class.active]="subTab==='characters'" (click)="setSubTab('characters')">Personajes</button>
+    <button class="sub-tab" [class.active]="subTab==='actors'" (click)="setSubTab('actors')">Actores</button>
+    <button class="sub-tab" [class.active]="subTab==='crew'" (click)="setSubTab('crew')">Equipo</button>
+  </div>
+
+  <!-- Buscador -->
+  <div class="search-box">
+    <svg class="search-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text"
+      [placeholder]="subTab==='characters' ? 'Buscar personaje…' : subTab==='actors' ? 'Buscar actor…' : 'Buscar…'"
+      [(ngModel)]="searchQuery" class="search-input" />
+    <button class="clear-btn" *ngIf="searchQuery" (click)="searchQuery=''">✕</button>
+  </div>
+
+  <!-- ══ PERSONAJES ══ -->
+  <div *ngIf="subTab==='characters'">
+    <p class="results-summary">{{ filteredChars.length }} personaje{{ filteredChars.length!==1?'s':'' }}</p>
+    <div class="insta-grid">
+      <div *ngFor="let c of filteredChars" class="insta-cell" (click)="openCastModal(c)">
+        <div class="insta-photo">
+          <img *ngIf="c.character.image" [src]="c.character.image.original||c.character.image.medium" [alt]="c.character.name" loading="lazy"/>
+          <div *ngIf="!c.character.image" class="insta-placeholder">🎭</div>
+          <div class="insta-overlay">
+            <h3 class="insta-name">{{ c.character.name }}</h3>
+            <p class="insta-sub">{{ c.person.name }}</p>
+            <div class="insta-chips">
+              <span *ngIf="c.person.country" class="insta-chip">{{ c.person.country.name }}</span>
+              <span *ngIf="c.voice" class="insta-chip">Voz</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="empty-state" *ngIf="filteredChars.length===0">
+      <p>Sin resultados para <strong>"{{ searchQuery }}"</strong></p>
+    </div>
+  </div>
+
+  <!-- ══ ACTORES ══ -->
+  <div *ngIf="subTab==='actors'">
+    <p class="results-summary">{{ filteredActors.length }} actor{{ filteredActors.length!==1?'es':'' }}</p>
+    <div class="insta-grid">
+      <div *ngFor="let c of filteredActors" class="insta-cell" (click)="openCastModal(c)">
+        <div class="insta-photo">
+          <img *ngIf="c.person.image" [src]="c.person.image.original||c.person.image.medium" [alt]="c.person.name" loading="lazy"/>
+          <div *ngIf="!c.person.image" class="insta-placeholder">👤</div>
+          <div class="insta-overlay">
+            <h3 class="insta-name">{{ c.person.name }}</h3>
+            <p class="insta-sub">como <em>{{ c.character.name }}</em></p>
+            <div class="insta-chips">
+              <span *ngIf="c.person.country" class="insta-chip">{{ c.person.country.name }}</span>
+              <span *ngIf="c.person.birthday" class="insta-chip">{{ age(c.person.birthday) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="empty-state" *ngIf="filteredActors.length===0">
+      <p>Sin resultados para <strong>"{{ searchQuery }}"</strong></p>
+    </div>
+  </div>
+
+  <!-- ══ CREW ══ -->
+  <div *ngIf="subTab==='crew'">
+    <div class="crew-loading" *ngIf="crew.length===0">
+      <div class="spinner"></div><p>Cargando equipo…</p>
+    </div>
+    <div *ngIf="crew.length>0">
+      <div *ngFor="let role of crewRoles" class="crew-section">
+        <ng-container *ngIf="crewByRole(role).length > 0">
+          <div class="crew-role-header">
+            <span class="role-icon">{{ roleIcon(role) }}</span>
+            <span class="role-name">{{ role }}</span>
+            <span class="role-count">{{ crewByRole(role).length }}</span>
+          </div>
+          <div class="crew-insta-grid">
+            <div *ngFor="let m of crewByRole(role)" class="insta-cell" (click)="openCrewModal(m)">
+              <div class="insta-photo">
+                <img *ngIf="m.person.image" [src]="m.person.image.original||m.person.image.medium" [alt]="m.person.name" loading="lazy"/>
+                <div *ngIf="!m.person.image" class="insta-placeholder">{{ roleIcon(role) }}</div>
+                <div class="insta-overlay">
+                  <h3 class="insta-name">{{ m.person.name }}</h3>
+                  <div class="insta-chips">
+                    <span *ngIf="m.person.country" class="insta-chip">{{ m.person.country!.name }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══ MODAL CAST (personaje / actor) ══ -->
+<div class="modal-backdrop" *ngIf="modalCast" (click)="closeModal()">
+  <div class="modal cast-modal" (click)="$event.stopPropagation()">
+
+    <button class="modal-close" (click)="closeModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+
+    <!-- Two-column hero -->
+    <div class="cast-modal-hero">
+      <!-- Character photo -->
+      <div class="cast-modal-photo char-side">
+        <img *ngIf="modalCast.character.image" [src]="modalCast.character.image.original||modalCast.character.image.medium" [alt]="modalCast.character.name"/>
+        <div *ngIf="!modalCast.character.image" class="cast-modal-placeholder">🎭</div>
+        <span class="cast-photo-label">Personaje</span>
+      </div>
+      <!-- Actor photo -->
+      <div class="cast-modal-photo actor-side">
+        <img *ngIf="modalCast.person.image" [src]="modalCast.person.image.original||modalCast.person.image.medium" [alt]="modalCast.person.name"/>
+        <div *ngIf="!modalCast.person.image" class="cast-modal-placeholder">👤</div>
+        <span class="cast-photo-label">Actor</span>
+      </div>
+      <div class="cast-modal-hero-gradient"></div>
+    </div>
+
+    <!-- Body -->
+    <div class="modal-body">
+      <div class="cast-names">
+        <h2 class="modal-title">{{ modalCast.character.name }}</h2>
+        <p class="cast-actor-name">interpretado por <strong>{{ modalCast.person.name }}</strong></p>
+      </div>
+
+      <div class="cast-details-grid">
+        <div class="cast-detail-item" *ngIf="modalCast.person.birthday">
+          <span class="cast-detail-label">Nacimiento</span>
+          <span>{{ modalCast.person.birthday }}</span>
+        </div>
+        <div class="cast-detail-item" *ngIf="modalCast.person.birthday">
+          <span class="cast-detail-label">Edad</span>
+          <span>{{ age(modalCast.person.birthday) }}</span>
+        </div>
+        <div class="cast-detail-item" *ngIf="modalCast.person.gender">
+          <span class="cast-detail-label">Género</span>
+          <span>{{ modalCast.person.gender }}</span>
+        </div>
+        <div class="cast-detail-item" *ngIf="modalCast.person.country">
+          <span class="cast-detail-label">País</span>
+          <span>{{ modalCast.person.country!.name }}</span>
+        </div>
+        <div class="cast-detail-item" *ngIf="modalCast.person.deathday">
+          <span class="cast-detail-label">Fallecimiento</span>
+          <span>{{ modalCast.person.deathday }}</span>
+        </div>
+      </div>
+
+      <div class="cast-badges">
+        <span class="dbadge" *ngIf="modalCast.voice">🎤 Actuación de voz</span>
+        <span class="dbadge" *ngIf="modalCast.self">👤 Él mismo</span>
+      </div>
+
+      <div class="modal-bio" *ngIf="modalCast.person.summary">
+        <p class="modal-bio-label">Sobre el actor</p>
+        <p class="modal-bio-text">{{ stripHtml(modalCast.person.summary) }}</p>
+      </div>
+
+      <div class="modal-links">
+        <a class="modal-link" [href]="modalCast.character.url" target="_blank">Perfil del personaje ↗</a>
+        <a class="modal-link amber" [href]="modalCast.person.url" target="_blank">Perfil del actor ↗</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ MODAL CREW ══ -->
+<div class="modal-backdrop" *ngIf="modalCrew" (click)="closeModal()">
+  <div class="modal" (click)="$event.stopPropagation()">
+
+    <button class="modal-close" (click)="closeModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+
+    <div class="modal-hero" *ngIf="modalCrew.person.image">
+      <img [src]="modalCrew.person.image.original||modalCrew.person.image.medium" [alt]="modalCrew.person.name"/>
+      <div class="modal-hero-gradient"></div>
+    </div>
+
+    <div class="modal-body">
+      <span class="modal-code">{{ roleIcon(modalCrew.type) }} {{ modalCrew.type }}</span>
+      <h2 class="modal-title">{{ modalCrew.person.name }}</h2>
+
+      <div class="cast-details-grid">
+        <div class="cast-detail-item" *ngIf="modalCrew.person.birthday">
+          <span class="cast-detail-label">Nacimiento</span>
+          <span>{{ modalCrew.person.birthday }}</span>
+        </div>
+        <div class="cast-detail-item" *ngIf="modalCrew.person.birthday">
+          <span class="cast-detail-label">Edad</span>
+          <span>{{ age(modalCrew.person.birthday) }}</span>
+        </div>
+        <div class="cast-detail-item" *ngIf="modalCrew.person.gender">
+          <span class="cast-detail-label">Género</span>
+          <span>{{ modalCrew.person.gender }}</span>
+        </div>
+        <div class="cast-detail-item" *ngIf="modalCrew.person.country">
+          <span class="cast-detail-label">País</span>
+          <span>{{ modalCrew.person.country!.name }}</span>
+        </div>
+        <div class="cast-detail-item" *ngIf="modalCrew.person.deathday">
+          <span class="cast-detail-label">Fallecimiento</span>
+          <span>{{ modalCrew.person.deathday }}</span>
+        </div>
+      </div>
+
+      <div class="modal-bio" *ngIf="modalCrew.person.summary">
+        <p class="modal-bio-label">Sobre {{ modalCrew.person.name }}</p>
+        <p class="modal-bio-text">{{ stripHtml(modalCrew.person.summary) }}</p>
+      </div>
+
+      <div class="modal-links">
+        <a class="modal-link" [href]="modalCrew.person.url" target="_blank">Ver perfil ↗</a>
+      </div>
+    </div>
+
+  </div>
+</div>

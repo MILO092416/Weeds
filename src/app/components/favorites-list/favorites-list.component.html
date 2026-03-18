@@ -1,0 +1,60 @@
+<div class="favs-wrapper">
+
+  <!-- Empty -->
+  <div class="empty-favs" *ngIf="favorites.length === 0">
+    <div class="empty-icon-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+    </div>
+    <h3>Sin favoritos aún</h3>
+    <p>Guarda episodios desde la sección <strong>Episodios</strong></p>
+  </div>
+
+  <!-- Carrusel -->
+  <div class="carousel-section" *ngIf="favorites.length > 0">
+
+    <div class="carousel-header">
+      <h2 class="carousel-title">Mis favoritos</h2>
+      <span class="carousel-count">{{ favorites.length }}</span>
+    </div>
+
+    <div class="carousel-track-wrap">
+      <div class="carousel-track">
+
+        <div *ngFor="let ep of favorites" class="fav-slide">
+
+          <!-- Poster con overlay -->
+          <div class="fav-poster">
+            <img *ngIf="ep.image" [src]="ep.image.original || ep.image.medium" [alt]="ep.name" loading="lazy" />
+            <div *ngIf="!ep.image" class="fav-poster-placeholder">📺</div>
+            <div class="fav-poster-gradient"></div>
+
+            <!-- Badge -->
+            <span class="fav-badge">S{{ pad(ep.season) }}E{{ pad(ep.number) }}</span>
+
+            <!-- Remove btn -->
+            <button class="fav-remove" (click)="remove.emit(ep.id)" title="Quitar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+
+          <!-- Info -->
+          <div class="fav-info">
+            <h3 class="fav-name">{{ ep.name }}</h3>
+            <div class="fav-meta">
+              <span>{{ ep.airdate }}</span>
+              <span *ngIf="ep.runtime">· {{ ep.runtime }} min</span>
+            </div>
+            <p class="fav-summary" *ngIf="ep.summary">{{ stripHtml(ep.summary) | slice:0:100 }}…</p>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Scroll hint -->
+    <p class="scroll-hint">← desliza →</p>
+
+  </div>
+
+</div>
