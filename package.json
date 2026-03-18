@@ -2,7 +2,7 @@
   "name": "api",
   "version": "0.0.0",
   "scripts": {
-    "deploy": "ng build --base-href=https://MILO092416.github.io/weeds/ && npx angular-cli-ghpages --dir=dist/api-sim/browser",
+    "deploy": "ng build --base-href=https://MILO092416.github.io/Weeds/ && npx angular-cli-ghpages --dir=dist/api/browser",
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
